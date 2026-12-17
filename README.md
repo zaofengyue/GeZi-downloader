@@ -1,7 +1,12 @@
 # 鸽子下载（GeZi）
 
-> 自用多端整合版多网盘下载器 —— 单仓库统一维护 **Windows 桌面版**、**Android 手机版** 与 **Docker / NAS 无头 WebUI 版**。  
-> 支持分享链接解析、免转存直链、多连接分片下载、断点续传、边下边播与多账号管理。
+## 项目说明
+
+本项目为自用二开的多网盘高速下载器，将原 Windows 桌面端 [GeZi-downloader](https://github.com/huaotem-bot/GeZi-downloader) 与安卓移植版 [GeZi-Android](https://github.com/Honest16888/GeZi-Android) 整合为**单仓库（Monorepo）**：
+
+- **单一内核共享**：桌面端、手机端与无头 WebUI 共用 `src/` 下的核心协议与高并发分片下载引擎（支持分享解析、免转存直链、断点续传、边下边播、多账号管理）；
+- **三端形态合一**：同时涵盖 **Windows 桌面版（WPF）**、**Android 手机版（APK）** 与 **Docker / NAS 无头 WebUI 版**；
+- **精简与自动化**：移除了冗余历史文档、测试工程与繁杂的对外发布脚本，通过 GitHub Actions 一次构建自动递增版本号（起步 `v1.0.1`），直接将 Windows 免安装包与 Android 签名 APK 发布到同一个 Release。
 
 ---
 
