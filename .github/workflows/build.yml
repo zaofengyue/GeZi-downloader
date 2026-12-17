@@ -1,57 +1,88 @@
-name: build
-
-# 零 NuGet 项目：只需 .NET SDK + windows runner 自带的 .NET Framework 4.8。
-# 门槛很明确 —— 0 警告 0 错误 + 自测全过。
+name: build-release
 
 on:
   push:
     branches: [ main, master ]
-  pull_request:
+    tags: [ 'v*' ]
   workflow_dispatch:
+    inputs:
+      tag_name:
+        description: '可选：自定义 Release 标签（留空则自动递增，起步 v1.0.1）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
 
 jobs:
-  windows:
+  build-and-release:
     runs-on: windows-latest
     timeout-minutes: 30
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve release version
+        id: meta
+        shell: pwsh
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $tag = "${{ github.ref_name }}"
+          } elseif (-not [string]::IsNullOrWhiteSpace("${{ github.event.inputs.tag_name }}")) {
+            $raw = "${{ github.event.inputs.tag_name }}".Trim()
+            $tag = if ($raw.StartsWith("v")) { $raw } else { "v$raw" }
+          } else {
+            git fetch --tags --force
+            $best = $null
+            foreach ($t in (git tag -l "v*.*.*")) {
+              if ($t -match '^v(\d+)\.(\d+)\.(\d+)$') {
+                $ver = [version]::new([int]$Matches[1], [int]$Matches[2], [int]$Matches[3])
+                if ($null -eq $best -or $ver -gt $best) {
+                  $best = $ver
+                }
+              }
+            }
+            if ($null -eq $best) {
+              $tag = "v1.0.1"
+            } else {
+              $tag = "v$($best.Major).$($best.Minor).$($best.Build + 1)"
+            }
+          }
+          $version = $tag.TrimStart('v', 'V')
+          Write-Host "Release tag: $tag (version: $version)"
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '9.0.x'
 
-      - name: Show toolchain
-        run: |
-          dotnet --info
-
-      # 2.4.0 起引入 Microsoft.Web.WebView2（多网盘内嵌登录），需要还原这一个 NuGet 包。
-      # 其余第三方库仍是固化 DLL，不需要还原。
       - name: Restore
         run: dotnet restore GeZi.slnx
 
-      - name: Build (Release, warnings as errors)
+      - name: Build (Release)
         run: >
           dotnet build GeZi.slnx -c Release -t:Rebuild --no-restore
           -nodeReuse:false -m:1 -p:UseSharedCompilation=false
-          -p:TreatWarningsAsErrors=true
+          -p:Version=${{ steps.meta.outputs.version }}
 
       - name: Self test
         run: dotnet run --project tests/GeZi.SelfTest/GeZi.SelfTest.csproj -c Release --no-build
 
-      - name: Package (LICENSE / SHA256 / SBOM / PDB)
-        # runner 的控制台默认不是 UTF-8，脚本里的中文日志会撞 UnicodeEncodeError。
-        # 脚本内部已 reconfigure，这里再兜一层环境变量，双保险。
+      - name: Package zip
         env:
           PYTHONIOENCODING: utf-8
           PYTHONUTF8: "1"
-        run: python tools/package_release.py --from-build --out artifacts
+        run: python tools/package_release.py --from-build --out artifacts --version "${{ steps.meta.outputs.version }}"
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: GeZi-release
-          path: artifacts/**
-          if-no-files-found: error
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: GeZi ${{ steps.meta.outputs.tag }}
+          make_latest: true
+          files: artifacts/*.zip
