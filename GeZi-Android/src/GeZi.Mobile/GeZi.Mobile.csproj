@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-android</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationId>com.gezi.downloader</ApplicationId>
+    <ApplicationVersion>19</ApplicationVersion>
+    <ApplicationDisplayVersion>1.3.9</ApplicationDisplayVersion>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+    <AndroidUseAssemblyIlc>false</AndroidUseAssemblyIlc>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GeZi.Core\GeZi.Core.csproj" />
+    <ProjectReference Include="..\GeZi.Providers\GeZi.Providers.csproj" />
+    <ProjectReference Include="..\GeZi.DownloadEngine\GeZi.DownloadEngine.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <AndroidKeyStore>true</AndroidKeyStore>
+    <AndroidSigningKeyStore>..\..\keystore\gezi.keystore</AndroidSigningKeyStore>
+    <AndroidSigningKeyAlias>gezi</AndroidSigningKeyAlias>
+    <AndroidSigningKeyPass>gezi123</AndroidSigningKeyPass>
+    <AndroidSigningStorePass>gezi123</AndroidSigningStorePass>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,35 @@
+# GeZi 鸽子下载 · Docker/NAS 部署
+# 用法(在本文件所在目录执行):
+#   docker compose up -d --build
+# 然后浏览器访问 http://<NAS-IP>:49527
+services:
+  gezi:
+    build:
+      # 构建上下文 = 仓库根目录
+      context: ../..
+      dockerfile: GeZi-Android/docker/Dockerfile
+    image: gezi-mobile:latest
+    container_name: gezi
+    ports:
+      - "49527:49527"
+    # 软路由/OpenClash 等环境 bridge 网段443被拦截导致全部 Connection refused 时，
+    # 改用宿主机网络（同时必须注释掉上面的 ports）：
+    # network_mode: host
+    volumes:
+      # 账号 / 设置 / 任务持久化
+      - ./data:/data
+      # 下载目录:改成你 NAS 上的实际共享目录,如 /volume1/downloads
+      - ./downloads:/downloads
+    environment:
+      - GEZI_DATA=/data
+      - GEZI_OUT=/downloads
+      - TZ=Asia/Shanghai
+      # 覆盖宿主/桌面版注入的代理,空值=直连(否则容器内 127.0.0.1 代理会 Connection refused);
+      # 若你的 NAS 必须走代理才能出网,在同目录 .env 写一行: GEZI_PROXY=http://IP:PORT
+      - HTTP_PROXY=${GEZI_PROXY:-}
+      - HTTPS_PROXY=${GEZI_PROXY:-}
+      - http_proxy=${GEZI_PROXY:-}
+      - https_proxy=${GEZI_PROXY:-}
+      - NO_PROXY=localhost,127.0.0.1
+      - no_proxy=localhost,127.0.0.1
+    restart: unless-stopped
