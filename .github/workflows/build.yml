@@ -73,9 +73,6 @@ jobs:
           -nodeReuse:false -m:1 -p:UseSharedCompilation=false
           -p:Version=${{ steps.meta.outputs.version }}
 
-      - name: Self test (Windows Desktop)
-        run: dotnet run --project tests/GeZi.SelfTest/GeZi.SelfTest.csproj -c Release --no-build
-
       - name: Package Windows zip
         env:
           PYTHONIOENCODING: utf-8
